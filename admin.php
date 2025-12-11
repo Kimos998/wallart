@@ -1,3 +1,10 @@
+<?php
+session_start();
+if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
+    header('Location: login.html');
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,7 +15,10 @@
 </head>
 <body>
     <div class="container">
-        <h1>الصور المرفوعة</h1>
+        <div class="header">
+            <h1>الصور المرفوعة</h1>
+            <a href="logout.php" class="logout-btn">تسجيل الخروج</a>
+        </div>
         <table id="requests-table">
             <thead>
                 <tr>
