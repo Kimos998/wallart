@@ -7,28 +7,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!response.ok) {
                     throw new Error('Network response was not ok');
                 }
-                // Handle empty file
                 return response.text().then(text => text ? JSON.parse(text) : []);
             })
             .then(data => {
-                tableBody.innerHTML = ''; // Clear existing table data
+                tableBody.innerHTML = '';
 
                 if (Array.isArray(data) && data.length > 0) {
-                    // Reverse the array to show the latest uploads first
                     data.reverse().forEach(item => {
                         const row = document.createElement('tr');
+                        row.dataset.id = item.id;
 
-                        // Name
                         const nameCell = document.createElement('td');
                         nameCell.textContent = item.name;
                         row.appendChild(nameCell);
 
-                        // Email
                         const emailCell = document.createElement('td');
                         emailCell.textContent = item.email;
                         row.appendChild(emailCell);
 
-                        // Image
                         const imageCell = document.createElement('td');
                         const imageLink = document.createElement('a');
                         imageLink.href = item.image;
@@ -40,31 +36,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         imageCell.appendChild(imageLink);
                         row.appendChild(imageCell);
 
-                        // Timestamp
                         const timestampCell = document.createElement('td');
                         timestampCell.textContent = item.timestamp;
                         row.appendChild(timestampCell);
 
-                        // Action (Delete Form)
                         const actionCell = document.createElement('td');
-                        const deleteForm = document.createElement('form');
-                        deleteForm.action = 'delete.php';
-                        deleteForm.method = 'post';
-                        deleteForm.onsubmit = () => confirm('هل أنت متأكد من الحذف؟');
-
-                        const idInput = document.createElement('input');
-                        idInput.type = 'hidden';
-                        idInput.name = 'id';
-                        idInput.value = item.id;
-                        deleteForm.appendChild(idInput);
-
                         const deleteButton = document.createElement('button');
-                        deleteButton.type = 'submit';
                         deleteButton.className = 'delete-btn';
                         deleteButton.textContent = 'حذف';
-                        deleteForm.appendChild(deleteButton);
-
-                        actionCell.appendChild(deleteForm);
+                        deleteButton.dataset.id = item.id;
+                        actionCell.appendChild(deleteButton);
                         row.appendChild(actionCell);
 
                         tableBody.appendChild(row);
@@ -89,6 +70,45 @@ document.addEventListener('DOMContentLoaded', function() {
                 row.appendChild(cell);
                 tableBody.appendChild(row);
             });
+    }
+
+    if (tableBody) {
+        tableBody.addEventListener('click', function(e) {
+            if (e.target.classList.contains('delete-btn')) {
+                const id = e.target.dataset.id;
+                if (confirm('هل أنت متأكد من الحذف؟')) {
+                    deleteItem(id);
+                }
+            }
+        });
+    }
+
+    function deleteItem(id) {
+        fetch('delete.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `id=${encodeURIComponent(id)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const row = tableBody.querySelector(`tr[data-id="${id}"]`);
+                if (row) {
+                    row.remove();
+                }
+                 if (tableBody.rows.length === 0) {
+                    loadTableData();
+                }
+            } else {
+                alert(data.message || 'فشل حذف العنصر.');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في الشبكة.');
+        });
     }
 
     loadTableData();
